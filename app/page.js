@@ -1,95 +1,80 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useState } from 'react';
+import { Button, Form, Container, Alert, Spinner, Card } from 'react-bootstrap'; // تحديث الاستيراد
+import { FaGift, FaExclamationTriangle } from 'react-icons/fa'; // إضافة أيقونات FontAwesome
 
 export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>app/page.js</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [keyword, setKeyword] = useState('');
+  const [coupon, setCoupon] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+  const handleGenerateCoupon = async () => {
+    if (!keyword) {
+      setError('Please enter a keyword.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setCoupon('');
+
+    try {
+      const res = await fetch('/api/generateCoupon', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ keyword }),
+      });
+
+      const data = await res.json();
+      if (data.coupon) {
+        setCoupon(data.coupon);
+      } else {
+        setError('Error generating coupon');
+      }
+    } catch (err) {
+      setError('Error generating coupon');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Container className="text-center mt-5">
+      <Card className="shadow-lg p-4 mb-4">
+        <h1 className="mb-4">Coupon Generator</h1>
+        <div className="input-group mb-3">
+          <Form.Control
+            type="text"
+            placeholder="Enter a keyword"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            className="form-control"
+          />
+          <Button onClick={handleGenerateCoupon} className="btn btn-primary">
+            <FaGift className="me-2" /> Generate Coupon
+          </Button>
         </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        
+        {loading && <Spinner animation="border" variant="primary" />}
+        
+        {coupon && (
+          <Alert variant="success" className="mt-3">
+            <h4>Generated Coupon:</h4>
+            <p><strong>{coupon}</strong></p>
+          </Alert>
+        )}
+        
+        {error && (
+          <Alert variant="danger" className="mt-3">
+            <FaExclamationTriangle className="me-2" />
+            {error}
+          </Alert>
+        )}
+      </Card>
+    </Container>
   );
 }
